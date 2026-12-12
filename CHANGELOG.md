@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- `cases` on a folder that is not a bridged crate gives the same error as `gate`, so `cases .` in
+  the repository root names the crate under `rust/` instead of asking to record the root. On a
+  bridged crate with no recording it says "no cases.jsonl in <crate>", and `--json` reports
+  `not_recorded`, not `not_found` (#2189).
 - Go: a function that calls `runtime.NumGoroutine()` or `runtime.ReadMemStats()` stays in Go, like
   `runtime.NumCPU()` already did (#2205).
 - C#: a function that reads `AppDomain.CurrentDomain` (such as its `BaseDirectory` or

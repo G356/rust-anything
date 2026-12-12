@@ -32,13 +32,19 @@ pub struct Summary {
 
 pub fn read(crate_dir: &Path) -> Result<Vec<Value>> {
     let path = crate_dir.join(CASES);
-    let text = std::fs::read_to_string(&path).with_context(|| {
-        format!(
-            "reading {} (run `rust-anything record {}` first)",
-            path.display(),
-            crate::app::cli_path(crate_dir)
-        )
-    })?;
+    let text = match std::fs::read_to_string(&path) {
+        Ok(text) => text,
+        Err(e) if e.kind() == std::io::ErrorKind::NotFound => {
+            if !crate_dir.join(crate::bridge::MANIFEST).is_file() {
+                return Err(crate::bridge::Manifest::missing(crate_dir));
+            }
+            bail!(
+                "no {CASES} in {} (run `rust-anything record` first)",
+                crate_dir.display()
+            );
+        }
+        Err(e) => return Err(anyhow::Error::new(e).context(format!("reading {}", path.display()))),
+    };
     text.lines()
         .enumerate()
         .filter(|(_, l)| !l.trim().is_empty())
@@ -1398,5 +1404,33 @@ mod tests {
         );
         assert!(summary_lines(&summaries).contains(&"    from: generated 3, tests 2".to_string()));
         assert!(stats_lines(&stats).contains(&"  from: generated 3, tests 2".to_string()));
+    }
+
+    #[test]
+    fn read_distinguishes_unbridged_folder_from_unrecorded_crate() {
+        let dir = std::env::temp_dir().join(format!(
+            "rust-anything-cases-missing-{}",
+            std::process::id()
+        ));
+        let _ = std::fs::remove_dir_all(&dir);
+        let crate_dir = dir.join("rust").join("calc-rs");
+        std::fs::create_dir_all(&crate_dir).unwrap();
+        std::fs::write(crate_dir.join(crate::bridge::MANIFEST), "{}\n").unwrap();
+
+        let root_err = read(&dir).unwrap_err().to_string();
+        assert!(
+            root_err.contains("no rust-anything.json in") && root_err.contains("rust/calc-rs"),
+            "root_err: {root_err}"
+        );
+
+        let crate_err = read(&crate_dir).unwrap_err().to_string();
+        assert_eq!(
+            crate_err,
+            format!(
+                "no {CASES} in {} (run `rust-anything record` first)",
+                crate_dir.display()
+            )
+        );
+        std::fs::remove_dir_all(&dir).unwrap();
     }
 }

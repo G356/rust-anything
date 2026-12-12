@@ -248,7 +248,7 @@ fn a_failure_under_json_from_usage_is_json_on_stdout() {
 
 #[test]
 fn a_failure_under_json_is_json_on_stdout() {
-    for args in [["gate", "--json"], ["diff", "--json"]] {
+    for args in [["gate", "--json"], ["diff", "--json"], ["cases", "--json"]] {
         let out = run(&args, Some(Path::new("/no/such/rust-anything-crate")));
         assert_eq!(out.status.code(), Some(2));
         let v = json(&out);

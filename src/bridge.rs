@@ -1163,7 +1163,7 @@ impl Manifest {
         Self::parse(&text, crate_dir)
     }
 
-    fn missing(crate_dir: &Path) -> anyhow::Error {
+    pub(crate) fn missing(crate_dir: &Path) -> anyhow::Error {
         let dir = crate_dir.display();
         if !crate_dir.is_dir() {
             return anyhow::anyhow!("no folder {dir} (run `rust-anything bridge` first)");
