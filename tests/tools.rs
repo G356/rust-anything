@@ -395,6 +395,39 @@ fn shadow_out_says_it_is_the_module_file_in_help_and_in_the_tool() {
 }
 
 #[test]
+fn record_help_and_mcp_test_command_name_ruby() {
+    // Check record --help mentions Ruby for --from-tests
+    let out = common::cli().args(["record", "--help"]).output().unwrap();
+    let help = String::from_utf8(out.stdout).unwrap();
+    assert!(
+        help.contains("Ruby"),
+        "`record --help` does not mention Ruby: {help}"
+    );
+    assert!(
+        help.contains("-- bundle exec rspec"),
+        "`record --help` does not contain `-- bundle exec rspec`: {help}"
+    );
+
+    // Check MCP record tool's test_command description names Ruby
+    let tools = tools();
+    let record = tools.iter().find(|t| t["name"] == "record").unwrap();
+    let mcp_description = record["inputSchema"]["properties"]
+        .get("test_command")
+        .and_then(|p| p.as_object())
+        .and_then(|obj| obj.get("description"))
+        .and_then(|d| d.as_str())
+        .unwrap_or("");
+    assert!(
+        mcp_description.contains("Ruby"),
+        "MCP record test_command description does not mention Ruby: {mcp_description}"
+    );
+    assert!(
+        mcp_description.contains(r#"["bundle", "exec", "rspec"]"#),
+        "MCP record test_command description does not give the rspec example: {mcp_description}"
+    );
+}
+
+#[test]
 fn replay_timeout_says_its_default_is_the_one_record_saved() {
     // Replay falls back to the timeout `app record` saved, not to a fixed 30 seconds.
     let out = common::cli()

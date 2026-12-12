@@ -76,7 +76,7 @@ Runs the original's code or commands.
 | `ignore_key_order` | boolean |  | Compare objects regardless of key order, now and in every later diff, gate, enable and report; false saves the opposite. |
 | `messages` | boolean |  | Compare error messages as well as error classes, now and in every later diff and gate. Off by default: a thrown error matches on its class only, except in Go, C and Swift, whose errors match on their text. false saves the opposite, and in Go also lets an error match any error (a recorded sentinel still has to agree) and in Swift compares the type and enum case only: ask the user before setting it to false. |
 | `node_args` | string[] |  | Extra arguments for node, e.g. ["--import=tsx"]. |
-| `test_command` | string[] |  | TS/JS or Python: also record every call the original's own test suite makes to the unit's functions, e.g. ["npx", "jest"] or ["pytest"]. Runs in the original's folder. |
+| `test_command` | string[] |  | TS/JS, Python or Ruby: also record every call the original's own test suite makes to the unit's functions, e.g. ["npx", "jest"], ["pytest"] or ["bundle", "exec", "rspec"]. Runs in the original's folder. |
 | `profile` | string |  | Record on this machine (default) or on a connected Android device (JVM crates). |
 | `device` | string |  | Android device serial; picked automatically when only one is connected. |
 | `pin_clock` | boolean |  | TS/JS (napi) and Python: true pins the clock and random numbers while recording and diffing (`Date.now()`, `new Date()`, `Math.random`; `time.time`, `datetime.now`, `random`) to the values in pinned.json, and writes src/port/pinned.rs for the port to read them (`mod pinned;` in port.rs). Kept for later runs; false stops pinning. |

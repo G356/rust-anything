@@ -13,7 +13,7 @@ description: Port Ruby module functions to Rust through a magnus extension under
 | Needs | Ruby 3+ |
 | Status | Verified on `shellwords.rb` from Ruby 3.3: 1,617/1,617 (446 raise), gate passes |
 
-Types come from YARD tags; untyped parameters used as numbers are inferred as numbers. Batches are `Mod::FnBatch.new(items)`, and batch items can be any value.
+Types come from YARD tags; untyped parameters used as numbers are inferred as numbers. `record --from-tests -- bundle exec rspec` records every call the original's own test suite makes (Tested). Batches are `Mod::FnBatch.new(items)`, and batch items can be any value.
 
 ## What a port has to get right
 

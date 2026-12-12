@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- `record --help`, the MCP `record` tool's `test_command` and the Ruby language page say that
+  `--from-tests` captures Ruby test suites too (`-- bundle exec rspec`). Before, they named only
+  TS/JS and Python (#2193).
 - The status page and `explain status` list each command once. Four commands had two rows with
   different notes (#2191).
 - A missing `RUST_ANYTHING_PYTHON` says `RUST_ANYTHING_PYTHON=<path>: no such file` (or "not found
