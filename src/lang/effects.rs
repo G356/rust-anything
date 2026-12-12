@@ -413,6 +413,7 @@ fn environment(lang: Lang) -> &'static [&'static str] {
             "Environment.UserDomainName",
             "Environment.GetCommandLineArgs",
             "AppContext.BaseDirectory",
+            "AppDomain.CurrentDomain",
             "Environment.ExpandEnvironmentVariables",
             "Environment.CommandLine",
             "Environment.SystemDirectory",
@@ -3342,6 +3343,14 @@ mod tests {
             (
                 Lang::Csharp,
                 "public static string F(string x) => Path.Combine(AppContext.BaseDirectory, x);",
+            ),
+            (
+                Lang::Csharp,
+                "public static string F(string x) => Path.Combine(AppDomain.CurrentDomain.BaseDirectory, x);",
+            ),
+            (
+                Lang::Csharp,
+                "public static string F(string x) => System.AppDomain.CurrentDomain.FriendlyName + x;",
             ),
             (
                 Lang::Csharp,

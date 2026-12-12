@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- C#: a function that reads `AppDomain.CurrentDomain` (such as its `BaseDirectory` or
+  `FriendlyName`) stays in C#, like `AppContext.BaseDirectory` already did (#2207).
 - PHP: a function that calls `password_hash()` stays in PHP, as each call returns a new salted
   hash. `password_verify()` is still bridged, since it gives the same answer for the same
   arguments (#2206).
