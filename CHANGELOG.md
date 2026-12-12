@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- PHP: a function that calls `password_hash()` stays in PHP, as each call returns a new salted
+  hash. `password_verify()` is still bridged, since it gives the same answer for the same
+  arguments (#2206).
 - PHP: a function that calls `memory_get_usage()`, `memory_get_peak_usage()` or `sys_getloadavg()`
   stays in PHP, like `getmypid()` already did (#2185).
 - Ruby: a function that reads `ARGV`, `$PROGRAM_NAME` or `$0` stays in Ruby. Before, `bridge`
