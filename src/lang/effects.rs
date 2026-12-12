@@ -362,6 +362,9 @@ fn environment(lang: Lang) -> &'static [&'static str] {
             "Pathname.pwd",
             "Pathname.getwd",
             "$$",
+            "ARGV",
+            "$PROGRAM_NAME",
+            "$0",
         ],
         Lang::Php => &[
             "getenv(",
@@ -1142,6 +1145,9 @@ const WHOLE_MEMBERS: &[&str] = &[
     "$stdout",
     "$stderr",
     "SecureRandom",
+    "ARGV",
+    "$PROGRAM_NAME",
+    "$0",
     // Swift's `ProcessInfo` is not `ProcessInfoHelper`.
     "ProcessInfo",
     "CommandLine.arguments",
@@ -3109,6 +3115,10 @@ mod tests {
         ] {
             assert_eq!(reason(Lang::Swift, &[], code), None, "{code}");
         }
+        assert_eq!(
+            reason(Lang::Ruby, &[], "def self.f(x)\n  ARGV_LIMIT + x\nend"),
+            None
+        );
 
         let env: &[(Lang, &str)] = &[
             (
@@ -3363,6 +3373,12 @@ mod tests {
                 "def self.f(x)\n  File.expand_path(\"~/\" + x)\nend",
             ),
             (Lang::Ruby, "def self.f(x)\n  \"#{x}-#{$$}\"\nend"),
+            (Lang::Ruby, "def self.f(x)\n  ARGV.length + x\nend"),
+            (
+                Lang::Ruby,
+                "def self.f(x)\n  \"#{$PROGRAM_NAME}-#{x}\"\nend",
+            ),
+            (Lang::Ruby, "def self.f(x)\n  \"#{$0}-#{x}\"\nend"),
             (Lang::Ruby, "def self.f(x)\n  Socket.gethostname + x\nend"),
             (Lang::Php, "function f($x) { return getenv('HOME') . $x; }"),
             (Lang::Php, "function f($x) { return getenv ('HOME') . $x; }"),

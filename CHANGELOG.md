@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Ruby: a function that reads `ARGV`, `$PROGRAM_NAME` or `$0` stays in Ruby. Before, `bridge`
+  scaffolded it and the recording held the record driver's path and arguments (#2204).
 - Swift: a function that reads `CommandLine.arguments` or `CommandLine.argc` stays in Swift, like
   `ProcessInfo.processInfo.arguments` already did (#2184).
 - C#: a function that calls `Guid.CreateVersion7()` stays in C#, like `Guid.NewGuid()` already
