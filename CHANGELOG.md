@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- A missing `RUST_ANYTHING_PYTHON` says `RUST_ANYTHING_PYTHON=<path>: no such file` (or "not found
+  on PATH" for a bare name) in `record` and in `doctor`'s `python3` row. Before, it said "check the
+  workload command", though no workload command was involved (#2192).
 - `cases` on a folder that is not a bridged crate gives the same error as `gate`, so `cases .` in
   the repository root names the crate under `rust/` instead of asking to record the root. On a
   bridged crate with no recording it says "no cases.jsonl in <crate>", and `--json` reports

@@ -75,10 +75,21 @@ fn validate_python_override(configured: &Path, resolved: &Path) -> Result<()> {
     command.arg("--version");
     let output = match crate::process::output(&mut command, crate::process::QUICK) {
         Ok(output) => output,
-        Err(err) => bail!(
-            "{PYTHON_ENV}={} failed `--version`: {err:#}",
-            configured.display()
-        ),
+        Err(err) => {
+            if err
+                .downcast_ref::<crate::process::SpawnError>()
+                .is_some_and(|e| e.missing)
+            {
+                if is_bare_command(configured) {
+                    bail!("{PYTHON_ENV}={}: not found on PATH", configured.display());
+                }
+                bail!("{PYTHON_ENV}={}: no such file", configured.display());
+            }
+            bail!(
+                "{PYTHON_ENV}={} failed `--version`: {err:#}",
+                configured.display()
+            );
+        }
     };
     if output.success() {
         return Ok(());
@@ -1471,5 +1482,28 @@ print(json.dumps(out))
         for (name, ok) in &checks {
             assert_eq!(ok, &Value::Bool(true), "{name}: {checks:?}");
         }
+    }
+
+    #[test]
+    fn validate_python_override_reports_missing_without_workload() {
+        let missing_path = Path::new("/no/such/venv/bin/python3");
+        let err = validate_python_override(missing_path, missing_path)
+            .unwrap_err()
+            .to_string();
+        assert_eq!(
+            err,
+            format!("{PYTHON_ENV}={}: no such file", missing_path.display())
+        );
+        assert!(!err.contains("workload"), "{err}");
+
+        let missing_cmd = Path::new("no-such-python-override-9999");
+        let err = validate_python_override(missing_cmd, missing_cmd)
+            .unwrap_err()
+            .to_string();
+        assert_eq!(
+            err,
+            format!("{PYTHON_ENV}={}: not found on PATH", missing_cmd.display())
+        );
+        assert!(!err.contains("workload"), "{err}");
     }
 }

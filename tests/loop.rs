@@ -3038,7 +3038,10 @@ fn c_record_runs_the_configured_python() {
     let _ = std::fs::remove_dir_all(&dir);
     let err = String::from_utf8_lossy(&out.stderr);
     assert!(
-        !out.status.success() && err.contains("RUST_ANYTHING_PYTHON"),
+        !out.status.success()
+            && err.contains("RUST_ANYTHING_PYTHON")
+            && err.contains("no such file")
+            && !err.contains("workload"),
         "{err}"
     );
 }
