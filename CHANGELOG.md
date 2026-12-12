@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Swift: a function that calls `CACurrentMediaTime()`, `NSDate()` or `NSUUID()` stays in Swift, like
+  `Date()` and `UUID()` already did (#2203).
 - `record --help`, the MCP `record` tool's `test_command` and the Ruby language page say that
   `--from-tests` captures Ruby test suites too (`-- bundle exec rspec`). Before, they named only
   TS/JS and Python (#2193).
