@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+- Python: PyO3 units link together as members of one Cargo workspace, so `cargo build --workspace`
+  and `cargo test --workspace` no longer fail on a second global allocator or a duplicate
+  `PyInit__native`. The `python-module` feature (which now also turns on the unit's allocator) is
+  off by default, and `build`, `gate`, `bench` and the packaged wheel turn it on for the unit's own
+  extension. `rust-anything refresh` migrates an older unit's default features (#2176).
 - `app front-door` on a library reads each unit's source as `analyze` does, so a UTF-16 file
   with a byte order mark keeps its unit in the public API. Before, that unit was left out without a
   word, and a library whose only source was UTF-16 failed with "found no exported function or
@@ -10,9 +15,6 @@
   (also as `[IO.Path]::`) or `New-TemporaryFile` stays in PowerShell, like C#'s
   `Path.GetTempFileName()` already did. A longer cmdlet name such as `New-TemporaryFileName` is
   not matched (#2188).
-- PyO3 units can be built and tested together as Cargo workspace members. Their Python module
-  entry point and global allocator are opt-in; `build`, `gate` and packaged wheels select it for the unit's own extension.
-  Run `rust-anything refresh` on older units to migrate their default features.
 - Swift: a function that calls `CACurrentMediaTime()`, `NSDate()` or `NSUUID()` stays in Swift, like
   `Date()` and `UUID()` already did (#2203).
 - `record --help`, the MCP `record` tool's `test_command` and the Ruby language page say that
