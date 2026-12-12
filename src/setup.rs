@@ -844,7 +844,7 @@ pub fn text(r: &Report) -> String {
         .iter()
         .map(|c| action(c).len())
         .fold(9, usize::max);
-    for c in &r.changes {
+    for c in &done {
         out.push_str(&format!(
             "  {:<width$} {:<action_width$} {}\n",
             c.agent.name(),
@@ -885,7 +885,7 @@ pub fn text(r: &Report) -> String {
     }
     // Only a file that was written needs the agents restarted to pick it up.
     if !r.dry_run
-        && r.changes
+        && done
             .iter()
             .any(|c| c.action == "added" || c.action == "updated")
     {
@@ -1413,6 +1413,48 @@ mod tests {
         let r = setup(&opts(&home, vec![Agent::Gemini])).unwrap();
         assert!(r.failed.is_empty(), "{:?}", r.failed);
         assert_eq!(r.changes[0].action, "unchanged");
+
+        // Codex can install its independent skill file even when its MCP config is invalid.
+        // That skill must not be reported as a successful setup or trigger a restart.
+        let codex_home = temp_home("invalid-codex");
+        std::fs::create_dir_all(codex_home.join(".codex")).unwrap();
+        std::fs::write(
+            codex_home.join(".codex/config.toml"),
+            "model = \"o4\"\n[mcp_servers\n",
+        )
+        .unwrap();
+        let only_codex = setup(&opts(&codex_home, vec![Agent::Codex])).unwrap();
+        assert_eq!(only_codex.failed.len(), 1, "{:?}", only_codex.failed);
+        assert!(
+            codex_home
+                .join(".codex/skills/rust-anything/SKILL.md")
+                .is_file(),
+            "the independent skill file is still installed"
+        );
+        let printed = text(&only_codex);
+        assert!(!printed.contains("Set up rust-anything for"), "{printed}");
+        assert!(!printed.contains("Codex added"), "{printed}");
+        assert!(!printed.contains("Restart them"), "{printed}");
+        assert!(
+            printed.contains("Could not set up rust-anything for Codex:"),
+            "{printed}"
+        );
+
+        let mixed = setup(&opts(&codex_home, vec![Agent::Cursor, Agent::Codex])).unwrap();
+        assert_eq!(mixed.failed.len(), 1, "{:?}", mixed.failed);
+        let printed = text(&mixed);
+        assert!(
+            printed.starts_with("Set up rust-anything for Cursor\n"),
+            "{printed}"
+        );
+        let successful_section = printed.split("Could not set up").next().unwrap();
+        assert!(!successful_section.contains("Codex"), "{printed}");
+        assert!(
+            printed.contains("Could not set up rust-anything for Codex:"),
+            "{printed}"
+        );
+        assert!(printed.contains("Restart them"), "{printed}");
+        std::fs::remove_dir_all(&codex_home).unwrap();
         std::fs::remove_dir_all(&home).unwrap();
     }
 
