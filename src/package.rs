@@ -633,7 +633,13 @@ fn python_files(
     }
     files.push((
         "pyproject.toml".into(),
-        Content::Text(pyproject(manifest, name, version, module)),
+        Content::Text(pyproject(
+            manifest,
+            name,
+            version,
+            module,
+            crate::codegen::has_python_module_feature(&doc),
+        )),
     ));
     files.push((
         ".gitignore".into(),
@@ -642,7 +648,13 @@ fn python_files(
     Ok(())
 }
 
-fn pyproject(manifest: &Manifest, name: &str, version: &str, module: &str) -> String {
+fn pyproject(
+    manifest: &Manifest,
+    name: &str,
+    version: &str,
+    module: &str,
+    module_feature: bool,
+) -> String {
     let pkg_name = toml_edit::Value::from(name);
     let pkg_version = toml_edit::Value::from(version);
     let desc = toml_edit::Value::from(format!(
@@ -650,13 +662,18 @@ fn pyproject(manifest: &Manifest, name: &str, version: &str, module: &str) -> St
         manifest.unit
     ));
     let mod_name = toml_edit::Value::from(format!("{module}._native"));
+    let features = if module_feature {
+        format!("features = [\"{}\"]\n", crate::codegen::PYTHON_MODULE)
+    } else {
+        String::new()
+    };
     format!(
         "[build-system]\nrequires = [\"maturin>=1.7,<2\"]\nbuild-backend = \"maturin\"\n\n\
          [project]\nname = {pkg_name}\nversion = {pkg_version}\n\
          description = {desc}\n\
          requires-python = \">=3.9\"\n\
          classifiers = [\"Programming Language :: Rust\", \"Programming Language :: Python :: Implementation :: CPython\"]\n\n\
-         [tool.maturin]\nbindings = \"pyo3\"\nmodule-name = {mod_name}\npython-source = \"python\"\n"
+         [tool.maturin]\nbindings = \"pyo3\"\nmodule-name = {mod_name}\npython-source = \"python\"\n{features}"
     )
 }
 

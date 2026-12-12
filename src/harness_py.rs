@@ -233,10 +233,29 @@ pub fn record(crate_dir: &Path, cases: &[Value], sandbox: Option<&Path>) -> Resu
 pub fn build(crate_dir: &Path, manifest: &Manifest) -> Result<PathBuf> {
     let target = crate::cache::target_for(crate_dir)?.dir;
     let started = std::time::SystemTime::now();
+    let cargo_path = crate_dir.join("Cargo.toml");
+    let cargo = std::fs::read_to_string(&cargo_path)
+        .with_context(|| format!("reading {}", cargo_path.display()))?
+        .parse()
+        .context("parsing Cargo.toml")?;
     let mut cmd = Command::new("cargo");
     cmd.args(["build", "--release", "--manifest-path"])
-        .arg(crate_dir.join("Cargo.toml"))
+        .arg(&cargo_path)
         .env("CARGO_TARGET_DIR", &target);
+    if crate::codegen::has_python_module_feature(&cargo) {
+        // A workspace root may set default-members that exclude the root package.
+        let name = cargo
+            .get("package")
+            .and_then(|p| p.get("name"))
+            .and_then(|n| n.as_str())
+            .context("Cargo.toml: missing package name")?;
+        cmd.args([
+            "--package",
+            name,
+            "--features",
+            crate::codegen::PYTHON_MODULE,
+        ]);
+    }
     if let Some(python) = python_override()? {
         cmd.env("PYO3_PYTHON", python);
     }

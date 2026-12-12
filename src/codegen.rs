@@ -2434,12 +2434,17 @@ pub fn required_deps(kind: Kind, api: &PortApi, js: bool) -> Vec<(&'static str, 
     deps
 }
 
-/// The cargo feature that compiles a PyO3 crate's `#[pymodule]`. On by default, so the crate
-/// builds as a Python extension; a front door that links several units into one binary turns it
-/// off (`default-features = false`), since every module defines the same `PyInit__native`.
+/// Enable the shared `PyInit__native` entry point only when building a unit's own extension.
 pub const PYTHON_MODULE: &str = "python-module";
-const PYTHON_MODULE_FEATURE: &str =
-    "\n[features]\ndefault = [\"python-module\"]\npython-module = []\n";
+const PYTHON_MODULE_FEATURE: &str = "\n[features]\npython-module = []\n";
+
+/// Older units have an unconditional module and no feature for Cargo to select.
+pub(crate) fn has_python_module_feature(cargo: &toml_edit::DocumentMut) -> bool {
+    cargo
+        .get("features")
+        .and_then(|f| f.get(PYTHON_MODULE))
+        .is_some()
+}
 
 pub fn cargo_toml(m: &Manifest, api: &PortApi) -> String {
     // A new crate gets `src/js.rs` exactly when a function takes JSON.
@@ -2517,8 +2522,7 @@ fn add_cdylib(doc: &mut toml_edit::DocumentMut) -> Result<(), String> {
     Ok(())
 }
 
-/// A crate made before the feature existed gets it, on by default: its regenerated `lib.rs`
-/// gates the module on it, and without it the crate would build with no module at all.
+/// Match the regenerated module guard and migrate the old default without changing other features.
 fn add_python_module_feature(doc: &mut toml_edit::DocumentMut) -> Result<(), String> {
     let features = doc
         .entry("features")
@@ -2528,13 +2532,11 @@ fn add_python_module_feature(doc: &mut toml_edit::DocumentMut) -> Result<(), Str
     if !features.contains_key(PYTHON_MODULE) {
         features.insert(PYTHON_MODULE, toml_edit::value(toml_edit::Array::new()));
     }
-    let default = features
-        .entry("default")
-        .or_insert_with(|| toml_edit::value(toml_edit::Array::new()))
-        .as_array_mut()
-        .ok_or("Cargo.toml: `default` features is not a list")?;
-    if !default.iter().any(|f| f.as_str() == Some(PYTHON_MODULE)) {
-        default.push(PYTHON_MODULE);
+    if let Some(default) = features.get_mut("default") {
+        default
+            .as_array_mut()
+            .ok_or("Cargo.toml: `default` features is not a list")?
+            .retain(|f| f.as_str() != Some(PYTHON_MODULE));
     }
     Ok(())
 }
@@ -3044,16 +3046,22 @@ mod tests {
         let older = "[package]\nname = \"x\"\n\n[dependencies]\n";
         let out = ensure_deps(older, Kind::Pyo3, &fns, fns.needs_json()).unwrap();
         assert!(out.contains("[features]") && out.contains("python-module = []"));
-        assert!(out.contains("default = [\"python-module\"]"));
+        assert!(!out.contains("default ="));
+        let generated = cargo_toml(&manifest(Kind::Pyo3, vec![], vec![]), &fns);
+        assert!(generated.contains("python-module = []") && !generated.contains("default ="));
         // Run again, and on a crate that already has it: nothing is added twice.
         assert_eq!(
             ensure_deps(&out, Kind::Pyo3, &fns, fns.needs_json()).unwrap(),
             out
         );
         // Features the crate has of its own stay.
-        let own = format!("{older}\n[features]\ndefault = [\"fast\"]\nfast = []\n");
+        let own = format!(
+            "{older}\n[features]\ndefault = [\"fast\", \"python-module\"]\nfast = []\npython-module = [\"other\"]\nother = []\n"
+        );
         let out = ensure_deps(&own, Kind::Pyo3, &fns, fns.needs_json()).unwrap();
-        assert!(out.contains("default = [\"fast\", \"python-module\"]"));
+        assert!(out.contains("default = [\"fast\"]"));
+        assert!(out.contains("python-module = [\"other\"]"));
+        assert_eq!(ensure_deps(&out, Kind::Pyo3, &fns, false).unwrap(), out);
         // Other kinds have no module to switch off.
         assert!(
             !ensure_deps(older, Kind::Napi, &fns, fns.needs_json())

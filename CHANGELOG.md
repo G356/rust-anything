@@ -10,6 +10,9 @@
   (also as `[IO.Path]::`) or `New-TemporaryFile` stays in PowerShell, like C#'s
   `Path.GetTempFileName()` already did. A longer cmdlet name such as `New-TemporaryFileName` is
   not matched (#2188).
+- PyO3 units can be built and tested together as Cargo workspace members. Their Python module
+  entry point and global allocator are opt-in; `build`, `gate` and packaged wheels select it for the unit's own extension.
+  Run `rust-anything refresh` on older units to migrate their default features.
 - Swift: a function that calls `CACurrentMediaTime()`, `NSDate()` or `NSUUID()` stays in Swift, like
   `Date()` and `UUID()` already did (#2203).
 - `record --help`, the MCP `record` tool's `test_command` and the Ruby language page say that

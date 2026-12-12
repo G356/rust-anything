@@ -2262,13 +2262,22 @@ fn with_rayon(m: &Manifest, cargo: String) -> Result<String> {
         if features.get(ALLOCATOR_FEATURE).is_none() {
             features[ALLOCATOR_FEATURE] = toml_edit::value(toml_edit::Array::new());
         }
-        let default = features["default"].or_insert(toml_edit::value(toml_edit::Array::new()));
-        if let Some(default) = default.as_array_mut()
-            && !default
+        // A Python extension owns its allocator, but multiple workspace rlibs must not each set one.
+        let owner = if m.kind == Kind::Pyo3 {
+            if let Some(default) = features.get_mut("default").and_then(|f| f.as_array_mut()) {
+                default.retain(|f| f.as_str() != Some(ALLOCATOR_FEATURE));
+            }
+            codegen::PYTHON_MODULE
+        } else {
+            "default"
+        };
+        let enabled = features[owner].or_insert(toml_edit::value(toml_edit::Array::new()));
+        if let Some(enabled) = enabled.as_array_mut()
+            && !enabled
                 .iter()
                 .any(|f| f.as_str() == Some(ALLOCATOR_FEATURE))
         {
-            default.push(ALLOCATOR_FEATURE);
+            enabled.push(ALLOCATOR_FEATURE);
         }
     }
     Ok(doc.to_string())
@@ -3964,6 +3973,22 @@ mod tests {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_python_unit_uses_its_allocator_only_for_its_own_extension() {
+        let manifest: Manifest = serde_json::from_str(
+            r#"{"schema":"rust-anything/bridge@1","root":".","unit":"f.py","language":"python","kind":"pyo3","crate_name":"f-rs","exports":[]}"#,
+        )
+        .unwrap();
+        let cargo = "[dependencies]\n[features]\ndefault = [\"fast\", \"global-allocator\"]\npython-module = [\"other\"]\nfast = []\nother = []\n";
+        let out = with_rayon(&manifest, cargo.to_string()).unwrap();
+        assert!(out.contains("default = [\"fast\"]"), "{out}");
+        assert!(
+            out.contains("python-module = [\"other\", \"global-allocator\"]"),
+            "{out}"
+        );
+        assert_eq!(with_rayon(&manifest, out.clone()).unwrap(), out);
+    }
 
     #[test]
     fn a_crate_is_its_own_workspace_unless_the_one_above_lists_it() {

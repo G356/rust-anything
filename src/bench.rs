@@ -380,7 +380,11 @@ enum Counting {
     Feature,
 }
 
-fn counting(crate_dir: &Path, counts: bool) -> (Counting, Option<String>) {
+fn counting(
+    crate_dir: &Path,
+    counts: bool,
+    features: Option<&toml_edit::Item>,
+) -> (Counting, Option<String>) {
     if !counts {
         return (Counting::Off, None);
     }
@@ -388,15 +392,9 @@ fn counting(crate_dir: &Path, counts: bool) -> (Counting, Option<String>) {
     if crate::bridge::allocator_in(&lib).is_none() {
         return (Counting::Always, None);
     }
-    let cargo = std::fs::read_to_string(crate_dir.join("Cargo.toml")).unwrap_or_default();
-    let declared = cargo
-        .parse::<toml_edit::DocumentMut>()
-        .ok()
-        .is_some_and(|doc| {
-            doc.get("features")
-                .and_then(|f| f.get(crate::bridge::ALLOCATOR_FEATURE))
-                .is_some()
-        });
+    let declared = features
+        .and_then(|f| f.get(crate::bridge::ALLOCATOR_FEATURE))
+        .is_some();
     let off_in_lib = lib.contains(&format!(
         "#[cfg(feature = \"{}\")]",
         crate::bridge::ALLOCATOR_FEATURE
@@ -413,6 +411,30 @@ fn counting(crate_dir: &Path, counts: bool) -> (Counting, Option<String>) {
             )),
         )
     }
+}
+
+/// Port-only timings use the extension's allocator; allocation counts need the counter instead.
+fn port_allocator_args(
+    kind: crate::bridge::Kind,
+    mode: Counting,
+    features: Option<&toml_edit::Item>,
+) -> &'static [&'static str] {
+    if mode == Counting::Feature {
+        return &["--no-default-features"];
+    }
+    if mode == Counting::Off
+        && kind == crate::bridge::Kind::Pyo3
+        && features
+            .and_then(|f| f.get(crate::codegen::PYTHON_MODULE))
+            .and_then(|f| f.as_array())
+            .is_some_and(|deps| {
+                deps.iter()
+                    .any(|f| f.as_str() == Some(crate::bridge::ALLOCATOR_FEATURE))
+            })
+    {
+        return &["--features", crate::bridge::ALLOCATOR_FEATURE];
+    }
+    &[]
 }
 
 pub(crate) fn remove_generated(crate_dir: &Path) {
@@ -494,7 +516,13 @@ fn port_alone_locked(
             path.display()
         );
     }
-    let (count_mode, count_note) = counting(crate_dir, counts);
+    let cargo_manifest: toml_edit::DocumentMut =
+        std::fs::read_to_string(crate_dir.join("Cargo.toml"))
+            .context("reading Cargo.toml")?
+            .parse()
+            .context("parsing Cargo.toml")?;
+    let features = cargo_manifest.get("features");
+    let (count_mode, count_note) = counting(crate_dir, counts, features);
     let source = generate(crate_dir, manifest, rows, count_mode)?;
     let mut notes = source.notes.clone();
     notes.extend(count_note);
@@ -515,15 +543,13 @@ fn port_alone_locked(
         cmd.args(["test", "--release", "--manifest-path"])
             .arg(crate_dir.join("Cargo.toml"))
             .args(["--test", TEST_NAME])
+            .args(port_allocator_args(manifest.kind, count_mode, features))
             .args(extra)
             .env("CARGO_TARGET_DIR", &target.dir)
             .env("RUST_ANYTHING_BENCH_OUT", &out)
             .env("RUST_ANYTHING_BENCH_MIN_MS", min_ms.to_string());
         if let Some(py) = pyo3_python.as_deref() {
             cmd.env("PYO3_PYTHON", py);
-        }
-        if count_mode == Counting::Feature {
-            cmd.arg("--no-default-features");
         }
         cmd
     };
@@ -996,6 +1022,27 @@ const DRIVER_END: &str = r#"    out.retain(|row| !row.is_empty());
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn python_port_timings_use_the_extension_allocator_except_when_counting() {
+        use crate::bridge::Kind;
+        let cargo: toml_edit::DocumentMut =
+            "[features]\npython-module = [\"global-allocator\"]\nglobal-allocator = []\n"
+                .parse()
+                .unwrap();
+        let features = cargo.get("features");
+        assert_eq!(
+            port_allocator_args(Kind::Pyo3, Counting::Off, features),
+            ["--features", "global-allocator"]
+        );
+        assert_eq!(
+            port_allocator_args(Kind::Pyo3, Counting::Feature, features),
+            ["--no-default-features"]
+        );
+        assert!(port_allocator_args(Kind::Pyo3, Counting::Always, features).is_empty());
+        assert!(port_allocator_args(Kind::Pyo3, Counting::Off, None).is_empty());
+        assert!(port_allocator_args(Kind::Napi, Counting::Off, features).is_empty());
+    }
 
     #[test]
     fn reads_the_load_average_of_linux_and_macos() {

@@ -448,6 +448,7 @@ fn python_package_is_a_maturin_project_named_like_the_original() {
     assert!(pyproject.contains("module-name = \"shout.words._native\""));
     assert!(pyproject.contains("version = \"1.5.0\""));
     assert!(pyproject.contains("build-backend = \"maturin\""));
+    assert!(pyproject.contains("features = [\"python-module\"]"));
     let cargo = std::fs::read_to_string(out.join("Cargo.toml")).unwrap();
     assert!(cargo.contains("abi3-py39"), "{cargo}");
     assert!(cargo.contains("[workspace]"), "{cargo}");
@@ -464,6 +465,17 @@ fn python_package_is_a_maturin_project_named_like_the_original() {
     }
     assert!(workflow.contains("manylinux: auto"));
     assert!(!workflow.contains("command: publish") && !workflow.contains("twine"));
+    // Unrefreshed units from before the module feature cannot build with --features python-module.
+    let mut legacy: toml_edit::DocumentMut = std::fs::read_to_string(dir.join("Cargo.toml"))
+        .unwrap()
+        .parse()
+        .unwrap();
+    legacy.remove("features");
+    std::fs::write(dir.join("Cargo.toml"), legacy.to_string()).unwrap();
+    let legacy = package::package(&options(&dir)).unwrap();
+    let pyproject = std::fs::read_to_string(legacy.out.join("pyproject.toml")).unwrap();
+    assert!(!pyproject.contains("python-module"));
+
     std::fs::remove_dir_all(root).unwrap();
 }
 

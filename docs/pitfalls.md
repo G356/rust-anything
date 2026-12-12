@@ -240,12 +240,14 @@ the workflow says to commit. `record` now fails and removes the file when it hol
 a variable whose name says secret (token, password, secret, credential, API key, private key,
 8 characters or more); record with `env -u NAME`, or change the inputs.
 
-**Two Python units would not link into one front door.** Each bridged crate defines
-`PyInit__native`, and `rust/app` links units as rlibs, so the second unit made the release link
-fail with `duplicate symbol`. The module sits behind the `python-module` feature and the front
-door turns it off; after changing what a PyO3 crate defines at link time, wire two units into
-one front door and build release (a glue that never calls its crate links, as the linker drops
-it).
+**Python units in a Cargo workspace.** Each Python extension exports `PyInit__native`.
+The generated unit enables its module and global allocator together through the opt-in
+`python-module` feature, so `cargo build --workspace` and `cargo test --workspace` can link
+several units as Rust libraries. A dependency's
+`default-features = false` alone cannot turn the feature off if the unit is also selected as a
+workspace member. Refresh older units to migrate their manifests. `rust-anything build`, `gate`
+and the packaged maturin project enable the feature for the unit's own extension. For a manual
+extension build select just that unit, e.g. `cargo build -p my-unit --release --features python-module`.
 
 **A test command's output corrupted the MCP stream.** The child wrote to the server's stdout.
 Send every child's stdout to stderr or a pipe, never to the MCP server's stdout.
