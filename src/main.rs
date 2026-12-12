@@ -3323,6 +3323,8 @@ fn run() -> Result<ExitCode> {
             } else if write {
                 let path = rust_anything::obligations::write(&repo, &ledger)?;
                 say!("Wrote {}", path.display());
+            } else if let Some(refusal) = ledger.nothing_to("list", &repo) {
+                say!("{refusal}");
             } else {
                 say_raw!("{}", rust_anything::obligations::text(&ledger));
             }

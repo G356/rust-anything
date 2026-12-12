@@ -393,13 +393,17 @@ fn write_refuses_a_folder_with_nothing_to_list() {
             .current_dir(&base)
             .output()
             .unwrap();
-        (out.status.code(), String::from_utf8(out.stderr).unwrap())
+        (
+            out.status.code(),
+            String::from_utf8(out.stdout).unwrap(),
+            String::from_utf8(out.stderr).unwrap(),
+        )
     };
 
     // Only a README: the write is refused before `rust/` exists, with or without `--evidence`.
     let docs = folder("docs", &[("README.md", "# docs only\n")]);
     for args in [&["--write"][..], &["--evidence", "--write"]] {
-        let (code, stderr) = run(&docs, args);
+        let (code, _, stderr) = run(&docs, args);
         assert_eq!(code, Some(2), "{args:?}: {stderr}");
         assert!(
             stderr.contains(&format!(
@@ -413,7 +417,7 @@ fn write_refuses_a_folder_with_nothing_to_list() {
     // A ledger written before stays as it was.
     std::fs::create_dir_all(docs.join("rust")).unwrap();
     std::fs::write(docs.join(obligations::LEDGER_FILE), "old\n").unwrap();
-    let (code, stderr) = run(&docs, &["--write"]);
+    let (code, _, stderr) = run(&docs, &["--write"]);
     assert_eq!(code, Some(2), "{stderr}");
     assert!(
         stderr.contains("nothing was written; left the existing rust/OBLIGATIONS.json as it was"),
@@ -423,9 +427,25 @@ fn write_refuses_a_folder_with_nothing_to_list() {
         std::fs::read_to_string(docs.join(obligations::LEDGER_FILE)).unwrap(),
         "old\n"
     );
-    // Printing the ledger is unchanged, and a language given by hand is taken at its word.
-    assert_eq!(run(&docs, &[]).0, Some(0));
-    let (code, stderr) = run(&docs, &["--write", "--lang", "python"]);
+    // Plain listing still exits 0 but says there is nothing to list instead of an empty TS/JS ledger;
+    // a language given by hand is taken at its word.
+    let (code, stdout, stderr) = run(&docs, &[]);
+    assert_eq!(code, Some(0), "{stderr}");
+    assert!(
+        stdout.starts_with("nothing to list under `docs`: "),
+        "stdout: {stdout}"
+    );
+    assert!(
+        !stdout.contains("TypeScript/JavaScript"),
+        "stdout: {stdout}"
+    );
+    let (code, stdout, stderr) = run(&docs, &["--lang", "python"]);
+    assert_eq!(code, Some(0), "{stderr}");
+    assert!(
+        stdout.contains("Obligations of the original (Python"),
+        "stdout: {stdout}"
+    );
+    let (code, _, stderr) = run(&docs, &["--write", "--lang", "python"]);
     assert_eq!(code, Some(0), "{stderr}");
     assert_ne!(
         std::fs::read_to_string(docs.join(obligations::LEDGER_FILE)).unwrap(),
@@ -465,7 +485,7 @@ fn write_refuses_a_folder_with_nothing_to_list() {
         ],
     );
     for dir in [&lang, &declared, &entry, &ignored] {
-        let (code, stderr) = run(dir, &["--write"]);
+        let (code, _, stderr) = run(dir, &["--write"]);
         assert_eq!(code, Some(0), "{}: {stderr}", dir.display());
         assert!(
             dir.join(obligations::LEDGER_FILE).is_file(),

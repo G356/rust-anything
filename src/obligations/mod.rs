@@ -264,7 +264,7 @@ impl Ledger {
     /// the folder as `repo` names it; `None` when something is listed. Nothing is listed when the
     /// folder has no source of a supported language (`analyze` said so; it does not when the
     /// language is given) and no obligation or open site was found.
-    pub(crate) fn nothing_to(&self, verb: &str, repo: &Path) -> Option<String> {
+    pub fn nothing_to(&self, verb: &str, repo: &Path) -> Option<String> {
         (self.no_source && self.obligations.is_empty() && self.unresolved.is_empty()).then(|| {
             format!(
                 "nothing to {verb} under `{}`: {}",
