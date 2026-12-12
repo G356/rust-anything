@@ -373,6 +373,10 @@ fn environment(lang: Lang) -> &'static [&'static str] {
             "getcwd(",
             "gethostname(",
             "sys_get_temp_dir(",
+            // These report live process or machine load, not just the process identity.
+            "memory_get_usage(",
+            "memory_get_peak_usage(",
+            "sys_getloadavg(",
             "getmypid(",
             "getmyuid(",
             "get_current_user(",
@@ -3385,6 +3389,18 @@ mod tests {
             (
                 Lang::Php,
                 "function f($x) { return sys_get_temp_dir() . $x; }",
+            ),
+            (
+                Lang::Php,
+                "function f($x) { return memory_get_usage() + $x; }",
+            ),
+            (
+                Lang::Php,
+                "function f($x) { return memory_get_peak_usage(true) + $x; }",
+            ),
+            (
+                Lang::Php,
+                "function f($x) { return sys_getloadavg()[0] + $x; }",
             ),
             (Lang::Php, "function f($x) { return getmypid() . $x; }"),
             (Lang::Php, "function f($x) { return realpath('.') . $x; }"),

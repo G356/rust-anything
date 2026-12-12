@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- PHP: a function that calls `memory_get_usage()`, `memory_get_peak_usage()` or `sys_getloadavg()`
+  stays in PHP, like `getmypid()` already did (#2185).
 - Ruby: a function that reads `ARGV`, `$PROGRAM_NAME` or `$0` stays in Ruby. Before, `bridge`
   scaffolded it and the recording held the record driver's path and arguments (#2204).
 - Swift: a function that reads `CommandLine.arguments` or `CommandLine.argc` stays in Swift, like
