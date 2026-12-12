@@ -446,6 +446,8 @@ fn environment(lang: Lang) -> &'static [&'static str] {
         ],
         Lang::Swift => &[
             "ProcessInfo",
+            "CommandLine.arguments",
+            "CommandLine.argc",
             "FileManager.default.currentDirectoryPath",
             // In full: a name after `.` is skipped, so `homeDirectoryForCurrentUser` alone never matches.
             "FileManager.default.homeDirectoryForCurrentUser",
@@ -1142,6 +1144,8 @@ const WHOLE_MEMBERS: &[&str] = &[
     "SecureRandom",
     // Swift's `ProcessInfo` is not `ProcessInfoHelper`.
     "ProcessInfo",
+    "CommandLine.arguments",
+    "CommandLine.argc",
     // PHP superglobals are not `$_ENV_CACHE` or `$_SERVER_URL`.
     "$_ENV",
     "$_SERVER",
@@ -3376,6 +3380,14 @@ mod tests {
             (
                 Lang::Swift,
                 "public func f(_ x: String) -> String {\n    return NSUserName() + x\n}",
+            ),
+            (
+                Lang::Swift,
+                "public func f(_ x: String) -> String {\n    return CommandLine.arguments[0] + x\n}",
+            ),
+            (
+                Lang::Swift,
+                "public func f(_ x: Int) -> Int {\n    return Int(CommandLine.argc) + x\n}",
             ),
             (
                 Lang::Swift,
