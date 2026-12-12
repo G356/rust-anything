@@ -573,6 +573,10 @@ fn clock_and_random(lang: Lang) -> &'static [&'static str] {
             "random.",
             "uuid.uuid",
             "secrets.",
+            // Each makes a new file or folder under a random name and returns its path, so one
+            // recorded case is one name, as with Go's `os.CreateTemp` (#2228).
+            "tempfile.mkstemp(",
+            "tempfile.mkdtemp(",
         ],
         Lang::Go => &[
             "time.Now(",
@@ -4049,7 +4053,14 @@ mod tests {
             None
         );
         // #1320
-        for body in ["time.time_ns()", "time.perf_counter()", "os.urandom(8)"] {
+        for body in [
+            "time.time_ns()",
+            "time.perf_counter()",
+            "os.urandom(8)",
+            // #2228
+            "tempfile.mkstemp()",
+            "tempfile.mkdtemp()",
+        ] {
             let code = format!("def f():\n    return {body}\n");
             assert!(reason(Lang::Python, &[], &code).is_some(), "{body}");
         }

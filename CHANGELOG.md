@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- Python: a function that takes nothing and calls `tempfile.mkstemp()` or `tempfile.mkdtemp()`
+  stays in Python, and `analyze` lists it under clock and random numbers, like Go's
+  `os.CreateTemp()` already did. Each call makes a new random name, so no port could match its one
+  recorded case (#2228).
 - Python: PyO3 units link together as members of one Cargo workspace, so `cargo build --workspace`
   and `cargo test --workspace` no longer fail on a second global allocator or a duplicate
   `PyInit__native`. The `python-module` feature (which now also turns on the unit's allocator) is
