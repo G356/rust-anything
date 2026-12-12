@@ -546,6 +546,20 @@ mod tests {
     }
 
     #[test]
+    fn status_lists_each_command_once() {
+        let commands = section(STATUS, "## Commands").unwrap();
+        let mut seen = std::collections::HashSet::new();
+        let duplicates: Vec<_> = commands
+            .lines()
+            .skip_while(|line| !line.starts_with('|'))
+            .skip(2)
+            .filter_map(|line| cells(line).into_iter().next())
+            .filter(|command| !seen.insert(command.clone()))
+            .collect();
+        assert!(duplicates.is_empty(), "duplicate commands: {duplicates:?}");
+    }
+
+    #[test]
     fn the_docs_explain_embeds_are_shipped_in_the_crate_package() {
         let manifest = include_str!("../Cargo.toml");
         let exclude = manifest

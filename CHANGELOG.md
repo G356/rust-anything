@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- The status page and `explain status` list each command once. Four commands had two rows with
+  different notes (#2191).
 - A missing `RUST_ANYTHING_PYTHON` says `RUST_ANYTHING_PYTHON=<path>: no such file` (or "not found
   on PATH" for a bare name) in `record` and in `doctor`'s `python3` row. Before, it said "check the
   workload command", though no workload command was involved (#2192).
