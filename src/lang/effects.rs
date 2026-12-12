@@ -571,7 +571,18 @@ fn clock_and_random(lang: Lang) -> &'static [&'static str] {
             "uuid.uuid",
             "secrets.",
         ],
-        Lang::Go => &["time.Now(", "rand.", "time.Since(", "time.Until("],
+        Lang::Go => &[
+            "time.Now(",
+            "rand.",
+            "time.Since(",
+            "time.Until(",
+            // Each makes a new file or folder under a random name, so one recorded case is one
+            // name (#2187). `ioutil.TempFile`/`TempDir` are the older spellings of the same calls.
+            "os.CreateTemp(",
+            "os.MkdirTemp(",
+            "ioutil.TempFile(",
+            "ioutil.TempDir(",
+        ],
         Lang::Java | Lang::Kotlin => &[
             "System.currentTimeMillis(",
             "System.nanoTime(",
@@ -3709,6 +3720,23 @@ mod tests {
             )
             .is_some()
         );
+        // A new temp file or folder has a random name on each call (#2187).
+        for body in [
+            "func File() string {\n\tf, _ := os.CreateTemp(\"\", \"job-*.txt\")\n\tdefer f.Close()\n\treturn f.Name()\n}\n",
+            "func Dir() string {\n\td, _ := os.MkdirTemp(\"\", \"job-*\")\n\treturn d\n}\n",
+            "func OldFile() string {\n\tf, _ := ioutil.TempFile(\"\", \"job-*\")\n\treturn f.Name()\n}\n",
+            "func OldDir() string {\n\td, _ := ioutil.TempDir(\"\", \"job-*\")\n\treturn d\n}\n",
+        ] {
+            assert!(reason(Lang::Go, &[], body).is_some(), "{body}");
+        }
+        assert_eq!(
+            reason(
+                Lang::Go,
+                &[],
+                "func F() string {\n\treturn bios.CreateTemp(\"x\")\n}\n"
+            ),
+            None
+        );
         assert!(reason(Lang::Python, &[], "def f():\n    return time.time()").is_some());
         for body in ["time.strftime('%Y')", "datetime.today()"] {
             let code = format!("def f():\n    return {body}");
@@ -4540,6 +4568,12 @@ function f(): string {
                 Lang::Go,
                 "x.go",
                 "package x\nfunc F() int64 { return time.Now().Unix() }\n",
+                Risk::ClockAndRandom,
+            ),
+            (
+                Lang::Go,
+                "x.go",
+                "package x\nfunc F() string { d, _ := os.MkdirTemp(\"\", \"job-*\"); return d }\n",
                 Risk::ClockAndRandom,
             ),
             (

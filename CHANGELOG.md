@@ -38,6 +38,10 @@
 - Swift: `bridge` keeps functions that call `getpid()`, `getppid()`, `getuid()`, `geteuid()` or
   `gethostname()` in Swift, including calls qualified with `Darwin` or `Glibc`. Their results
   depend on the running process, user or host (#2160).
+- Go: a function that takes nothing and calls `os.CreateTemp()` or `os.MkdirTemp()` (or the older
+  `ioutil.TempFile()` and `ioutil.TempDir()`) stays in Go, and `analyze` lists it under clock and
+  random numbers. Each call makes a new random name, so no port could match its one recorded case
+  (#2187).
 - Go: a function that reads `os.Args` stays in Go. Before, `bridge` scaffolded it and the
   recording held the record driver's path and arguments (#2162).
 - C: a function that calls `getentropy()` or `getrandom()` stays in C, and `analyze` lists the
