@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Go: a function that calls `runtime.NumGoroutine()` or `runtime.ReadMemStats()` stays in Go, like
+  `runtime.NumCPU()` already did (#2205).
 - C#: a function that reads `AppDomain.CurrentDomain` (such as its `BaseDirectory` or
   `FriendlyName`) stays in C#, like `AppContext.BaseDirectory` already did (#2207).
 - PHP: a function that calls `password_hash()` stays in PHP, as each call returns a new salted

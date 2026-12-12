@@ -300,6 +300,8 @@ fn environment(lang: Lang) -> &'static [&'static str] {
             "user.LookupId(",
             "runtime.NumCPU(",
             "runtime.GOMAXPROCS(",
+            "runtime.NumGoroutine(",
+            "runtime.ReadMemStats(",
         ],
         Lang::Java | Lang::Kotlin => &[
             "System.getenv(",
@@ -3194,6 +3196,14 @@ mod tests {
             (
                 Lang::Go,
                 "func F(x int) int { return runtime.NumCPU() * x }",
+            ),
+            (
+                Lang::Go,
+                "func F(x int) int { return runtime.NumGoroutine() * x }",
+            ),
+            (
+                Lang::Go,
+                "func F(x int) uint64 { var m runtime.MemStats; runtime.ReadMemStats(&m); return m.HeapAlloc + uint64(x) }",
             ),
             (
                 Lang::Go,
