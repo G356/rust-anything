@@ -44,6 +44,9 @@
   (#2187).
 - Go: a function that reads `os.Args` stays in Go. Before, `bridge` scaffolded it and the
   recording held the record driver's path and arguments (#2162).
+- Python: a function that reads `sys.argv` or `sys.executable` stays in Python, and `analyze`
+  lists it as reading shared state. Before, `bridge` scaffolded it and the recording held the
+  command line and interpreter path of the record driver (#2183).
 - C: a function that calls `getentropy()` or `getrandom()` stays in C, and `analyze` lists the
   call under clock and random numbers, as it did for `arc4random()`. Before, `bridge` scaffolded
   it with one recorded case that no port can match (#2186).

@@ -477,11 +477,12 @@ fn resolve_alias(callee: &str, aliases: &HashMap<String, String>) -> String {
     }
 }
 
-/// A use of `os.environ`: written out, or by the name it was imported as. The import itself, an
-/// attribute that is only called `environ` (`request.environ`) and a keyword's label, in a call or a
-/// `case` pattern, are not uses.
+/// A use of the environment: `os.environ`, `sys.argv` or `sys.executable`, written out or by the
+/// name it was imported as. The import itself, an attribute that is only called `environ`
+/// (`request.environ`) and a keyword's label, in a call or a `case` pattern, are not uses.
 fn is_environ(node: Node, source: &str, aliases: &HashMap<String, String>) -> bool {
-    if resolve_alias(text(node, source), aliases) != "os.environ" {
+    let name = resolve_alias(text(node, source), aliases);
+    if !matches!(name.as_str(), "os.environ" | "sys.argv" | "sys.executable") {
         return false;
     }
     node.parent().is_none_or(|p| match p.kind() {
@@ -4848,6 +4849,14 @@ class Reader:
                 Risk::SharedState,
             ),
             (
+                "import sys\ndef f():\n    return sys.argv[0]\n",
+                Risk::SharedState,
+            ),
+            (
+                "import sys\ndef f():\n    return sys.executable\n",
+                Risk::SharedState,
+            ),
+            (
                 "import os as o\ndef f():\n    return o.environ['HOME']\n",
                 Risk::SharedState,
             ),
@@ -5011,6 +5020,10 @@ class Reader:
         for code in [
             "def f(request):\n    return request.environ['PATH_INFO']\n",
             "def f(environ):\n    return environ['PATH_INFO']\n",
+            "import sys\ndef f(request):\n    return request.argv[0]\n",
+            "import sys\ndef f(argv):\n    return argv[0]\n",
+            "import sys\ndef f():\n    return sys.argv_bytes\n",
+            "import sys\ndef f():\n    return sys.executable_path\n",
             "import os\ndef f(p):\n    return os.path.join(p, 'a')\n",
             "def expandvars(p):\n    return p\n\ndef f(p):\n    return expandvars(p)\n",
             "from os import environ\ndef f(r):\n    return r.render(environ={})\n",
