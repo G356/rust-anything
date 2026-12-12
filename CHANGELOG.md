@@ -40,6 +40,9 @@
   depend on the running process, user or host (#2160).
 - Go: a function that reads `os.Args` stays in Go. Before, `bridge` scaffolded it and the
   recording held the record driver's path and arguments (#2162).
+- C: a function that calls `getentropy()` or `getrandom()` stays in C, and `analyze` lists the
+  call under clock and random numbers, as it did for `arc4random()`. Before, `bridge` scaffolded
+  it with one recorded case that no port can match (#2186).
 - C: a function that calls `realpath(` or `sysconf(` stays in C. Its result depends on the
   machine it runs on, so a recording of it would not hold elsewhere (#2153).
 - Kotlin: a function that times itself with `measureTimeMillis`, `measureNanoTime` or
