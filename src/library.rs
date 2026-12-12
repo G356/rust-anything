@@ -27,7 +27,12 @@ pub struct ApiUnit {
 fn exports_of(root: &Path, lang: Lang, files: &[String]) -> Vec<String> {
     let mut out = Vec::new();
     for file in files {
-        let Ok(text) = std::fs::read_to_string(root.join(file)) else {
+        // The reader the rest of the tool reads a source with: `analyze` found this unit in this
+        // file and `bridge` reads it through `read_source`, which decodes UTF-16 and, failing that,
+        // decodes lossily. Read as strict UTF-8 instead, a file they can read gave no exports, and
+        // the unit left the public API in silence (`app front-door` answered "found no exported
+        // function or class" for a folder whose unit `analyze` had just listed).
+        let Some((text, _)) = crate::analyze::read_source(&root.join(file)) else {
             continue;
         };
         if lang == Lang::Ts {
@@ -386,8 +391,9 @@ pub(crate) fn shadow_for(crate_dir: &Path, previous: Option<&str>) -> Result<Opt
 
 #[cfg(test)]
 mod tests {
-    use super::{api_unit, pending};
+    use super::{api_unit, exports_of, pending};
     use crate::front_door::{State, WiredUnit};
+    use crate::lang::Lang;
 
     /// `state(api, wired)`: the public API, and the units that are wired, each with its exports.
     fn state(api: &[(&str, &[&str])], wired: &[(&str, Option<&str>, &[&str])]) -> State {
@@ -497,5 +503,31 @@ mod tests {
             err.contains("src/textkit, src/net"),
             "the units are listed: {err}"
         );
+    }
+
+    /// The file as a Windows editor writes it: UTF-16 with a byte order mark.
+    fn utf16(text: &str) -> Vec<u8> {
+        let mut bytes = vec![0xff, 0xfe];
+        for unit in text.encode_utf16() {
+            bytes.extend_from_slice(&unit.to_le_bytes());
+        }
+        bytes
+    }
+
+    /// One source read two ways: `analyze` and `bridge` read it through `read_source`, so the unit
+    /// is listed with its functions, while this reading of the same file found no exports and the
+    /// unit left the API without a word. A file `read_source` can read must name its exports here.
+    #[test]
+    fn a_source_analyze_can_read_names_the_same_exports_here() {
+        let root = crate::app::temp_dir("library-exports").unwrap();
+        let source = "def twice(x):\n    return x * 2\n";
+        std::fs::write(root.join("util.py"), utf16(source)).unwrap();
+        let (text, _) = crate::analyze::read_source(&root.join("util.py")).unwrap();
+        assert!(text.contains("def twice"), "the shared reader reads it");
+        let files = ["util.py".to_string()];
+        assert_eq!(exports_of(&root, Lang::Python, &files), ["twice"]);
+        // A file that is not there stays no exports: the fallback is not a made-up API.
+        assert!(exports_of(&root, Lang::Python, &["gone.py".to_string()]).is_empty());
+        std::fs::remove_dir_all(&root).unwrap();
     }
 }

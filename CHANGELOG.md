@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- `app front-door` on a library reads each unit's source as `analyze` does, so a UTF-16 file
+  with a byte order mark keeps its unit in the public API. Before, that unit was left out without a
+  word, and a library whose only source was UTF-16 failed with "found no exported function or
+  class" (#2225).
 - PowerShell: a function that calls `[System.IO.Path]::GetTempFileName()`, `GetRandomFileName()`
   (also as `[IO.Path]::`) or `New-TemporaryFile` stays in PowerShell, like C#'s
   `Path.GetTempFileName()` already did. A longer cmdlet name such as `New-TemporaryFileName` is
